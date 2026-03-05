@@ -25,12 +25,18 @@ async function runPlugin() {
   mainFrame.fills = [];
   mainFrame.clipsContent = false; // Overflow visible
 
+  // Position in viewport center
+  const center = figma.viewport.center;
+  mainFrame.x = center.x - 3800 / 2;
+  mainFrame.y = center.y - 750; // Initial approximate center based on 1500 height
+
   // --- Date Tag ---
   const dateTag = figma.createFrame();
   dateTag.name = "Date";
   dateTag.layoutMode = "VERTICAL";
   dateTag.primaryAxisSizingMode = "AUTO"; // Hug height
-  dateTag.layoutAlign = "STRETCH"; // Fill width (width is fixed on parent)
+  dateTag.layoutAlign = "INHERIT";
+  (dateTag as any).layoutSizingHorizontal = "HUG";
   dateTag.itemSpacing = 8;
   dateTag.paddingLeft = 88;
   dateTag.paddingRight = 88;
@@ -50,8 +56,11 @@ async function runPlugin() {
   dateValue.fontName = { family: "Noto Sans Mono", style: "ExtraBold" };
   dateValue.fontSize = 120;
   const today = new Date();
-  const options: Intl.DateTimeFormatOptions = { month: 'short', day: '2-digit', year: 'numeric' };
-  dateValue.characters = today.toLocaleDateString('en-US', options).replace(',', '');
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const month = months[today.getMonth()];
+  const day = today.getDate();
+  const year = today.getFullYear();
+  dateValue.characters = `${month} ${day}, ${year}`;
   dateValue.fills = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }];
   dateTag.appendChild(dateValue);
 
@@ -62,9 +71,10 @@ async function runPlugin() {
   timelineSection.name = "Timeline row";
   timelineSection.layoutMode = "HORIZONTAL";
   timelineSection.layoutAlign = "STRETCH"; // Fill parent width
+  timelineSection.primaryAxisSizingMode = "FIXED";
   timelineSection.counterAxisSizingMode = "AUTO"; // Hug height
   timelineSection.counterAxisAlignItems = "CENTER";
-  timelineSection.paddingRight = 8;
+  timelineSection.itemSpacing = -8;
   timelineSection.fills = [];
   timelineSection.clipsContent = false; // Overflow visible
 
@@ -101,6 +111,7 @@ async function runPlugin() {
     progress.name = "Timeline"; // As per node 107:484
     progress.layoutMode = "HORIZONTAL";
     progress.layoutAlign = "STRETCH";
+    progress.primaryAxisSizingMode = "FIXED";
     progress.counterAxisSizingMode = "AUTO"; // Hug height
     progress.counterAxisAlignItems = "CENTER";
     progress.paddingRight = 8;
@@ -110,8 +121,12 @@ async function runPlugin() {
     const poly = figma.createPolygon();
     poly.name = "Diamond";
     poly.pointCount = 4;
+    poly.cornerRadius = 16;
     poly.resize(72, 105);
     poly.fills = [{ type: 'SOLID', color: { r: 161 / 255, g: 110 / 255, b: 255 / 255 } }]; // Purple
+    poly.strokes = [{ type: 'SOLID', color: { r: 101 / 255, g: 101 / 255, b: 101 / 255 } }];
+    poly.strokeWeight = 12;
+    poly.strokeAlign = "CENTER";
     progress.appendChild(poly);
 
     const line = figma.createRectangle();
@@ -125,7 +140,7 @@ async function runPlugin() {
     return col;
   };
 
-  timelineSection.appendChild(createTimelineColumn("Context setting", 1000));
+  timelineSection.appendChild(createTimelineColumn("Context setting", 1090));
   timelineSection.appendChild(createTimelineColumn("Design walkthrough", "FILL"));
   timelineSection.appendChild(createTimelineColumn("Review summary", 1000));
 
@@ -136,6 +151,7 @@ async function runPlugin() {
   contentSection.name = "Content";
   contentSection.layoutMode = "HORIZONTAL";
   contentSection.layoutAlign = "STRETCH"; // Fill parent width
+  contentSection.primaryAxisSizingMode = "FIXED";
   contentSection.counterAxisSizingMode = "AUTO"; // Hug height
   contentSection.primaryAxisAlignItems = "SPACE_BETWEEN";
   contentSection.fills = [];
@@ -156,12 +172,16 @@ async function runPlugin() {
     return section;
   };
 
-  const createInputGroup = (title: string, placeholder: string, width: number = 317) => {
+  const createInputGroup = (title: string, placeholder: string, width: number | "FILL" = 317) => {
     const group = figma.createFrame();
     group.layoutMode = "VERTICAL";
     group.primaryAxisSizingMode = "AUTO"; // Hug height
     group.itemSpacing = 16;
-    group.resize(width, group.height);
+    if (width === "FILL") {
+      group.layoutAlign = "STRETCH";
+    } else {
+      group.resize(width, group.height);
+    }
     group.fills = [];
 
     const tLabel = figma.createText();
@@ -169,6 +189,7 @@ async function runPlugin() {
     tLabel.fontSize = 20;
     tLabel.characters = title;
     tLabel.fills = [{ type: 'SOLID', color: { r: 0.776, g: 0.776, b: 0.776 } }];
+    tLabel.layoutAlign = "STRETCH";
     group.appendChild(tLabel);
 
     const tInput = figma.createText();
@@ -176,26 +197,27 @@ async function runPlugin() {
     tInput.fontSize = 16;
     tInput.characters = placeholder;
     tInput.fills = [{ type: 'SOLID', color: { r: 0.435, g: 0.435, b: 0.435 } }];
+    tInput.layoutAlign = "STRETCH";
     group.appendChild(tInput);
 
     return group;
   };
 
   const detailsChildren = [
-    createInputGroup("What changed from last feedback?", "Write your points..."),
-    createInputGroup("Goals of this review", "Write your points..."),
-    createInputGroup("Open questions", "Write your points..."),
-    createInputGroup("Constraints & assumptions", "Write your points..."),
-    createInputGroup("Reviewers present", "Write the names..."),
+    createInputGroup("What changed from last feedback?", "Write your points...", "FILL"),
+    createInputGroup("Goals of this review", "What do you want feedback on and what not to be considered...", "FILL"),
+    createInputGroup("Open questions", "Write your points...", "FILL"),
+    createInputGroup("Constraints & assumptions", "Write your points...", "FILL"),
+    createInputGroup("Reviewers present", "Write the names...", "FILL"),
   ];
   contentSection.appendChild(createSection("Review details", 1000, detailsChildren));
 
   const summaryChildren = [
-    createInputGroup("Feedback points", "Write your points...", 1003),
-    createInputGroup("Decisions made", "Wait for decisions...", 1003),
-    createInputGroup("Next steps", "Write your points...", 1003),
+    createInputGroup("Feedback points", "Write your points...", "FILL"),
+    createInputGroup("Decisions made", "Wait for decisions...", "FILL"),
+    createInputGroup("Next steps", "Write your points...", "FILL"),
   ];
-  contentSection.appendChild(createSection("Review summary", 1200, summaryChildren));
+  contentSection.appendChild(createSection("Review summary", 1000, summaryChildren));
 
   mainFrame.appendChild(contentSection);
 
