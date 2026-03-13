@@ -7,7 +7,7 @@ async function runPlugin() {
     figma.loadFontAsync({ family: "Noto Sans", style: "Bold" }),
     figma.loadFontAsync({ family: "Noto Sans", style: "Light" }),
     figma.loadFontAsync({ family: "Noto Sans", style: "Regular" }),
-    figma.loadFontAsync({ family: "Noto Sans Mono", style: "ExtraBold" }),
+    figma.loadFontAsync({ family: "Noto Sans", style: "ExtraBold" }),
   ]);
 
   // Main Container
@@ -53,7 +53,7 @@ async function runPlugin() {
   dateTag.appendChild(reviewText);
 
   const dateValue = figma.createText();
-  dateValue.fontName = { family: "Noto Sans Mono", style: "ExtraBold" };
+  dateValue.fontName = { family: "Noto Sans", style: "ExtraBold" };
   dateValue.fontSize = 120;
   const today = new Date();
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
